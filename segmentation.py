@@ -131,3 +131,25 @@ profil = abonnes.groupby("cluster").agg({
 })
 
 print(profil.round(2))
+
+
+# Visualisation des clusters avec pca
+
+pca = PCA(n_components=2)
+
+X_pca = pca.fit_transform(X_scaled)
+
+plt.figure(figsize=(10, 6))
+
+sns.scatterplot(
+    x=X_pca[:, 0],
+    y=X_pca[:, 1],
+    hue=abonnes["cluster"],
+    palette="viridis"
+)
+
+plt.title("Segmentation des abonnés FitZone")
+plt.xlabel("Composante principale 1")
+plt.ylabel("Composante principale 2")
+
+plt.show()
