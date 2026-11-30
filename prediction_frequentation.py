@@ -15,9 +15,9 @@ racine = Path(__file__).resolve().parents[1]
 
 # 1. Chargement des données
 
-abonnes = pd.read_csv(racine / "data" / "processed" / "FitZone_abonnes_nettoyes.csv")
+abonnes = pd.read_csv("FitZone_abonnes_nettoyes.csv")
 
-salles = pd.read_csv(racine / "data" / "processed" / "FitZone_salles_nettoyees.csv")
+salles = pd.read_csv("FitZone_salles_nettoyees.csv")
 
 
 # Préparation des données pour la prédiction
@@ -126,7 +126,7 @@ pyplot.ylabel("Valeurs prédites")
 pyplot.title("Comparaison des valeurs réelles et prédites")
 pyplot.legend()
 pyplot.tight_layout()
-pyplot.savefig(figures / "comparaison_predictions.png", dpi=150)
+pyplot.savefig("figures" / "comparaison_predictions.png", dpi=150)
 if pyplot.get_backend().lower() != "agg":
     pyplot.show()
 

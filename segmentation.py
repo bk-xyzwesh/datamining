@@ -118,3 +118,16 @@ kmeans = KMeans(
 abonnes["cluster"] = kmeans.fit_predict(X_scaled)
 
 print(abonnes["cluster"].value_counts())
+
+
+#analyses des clusters 
+
+profil = abonnes.groupby("cluster").agg({
+    "abonne_id": "count",
+    "anciennete_mois": "mean",
+    "prix_mensuel_eur": "mean",
+    "visites_par_mois": "mean",
+    "seances_coaching": "mean"
+})
+
+print(profil.round(2))
