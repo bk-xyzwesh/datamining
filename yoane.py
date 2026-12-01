@@ -254,140 +254,79 @@ if cible is not None:
     )
 
 
-# Représentation grafique 
+# Représentation graphique (Tableau de bord unique)
 
-plt.figure(figsize=(7, 5))
+fig, axes = plt.subplots(3, 2, figsize=(16, 15))
+axes = axes.flatten()  # Permet d'accéder aux cases avec axes[0], axes[1], etc.
 
+# GRAPHIQUE 1 - Répartition
 sns.countplot(
     data=abonnes,
-    x="statut_anomalie"
+    x="statut_anomalie",
+    ax=axes[0]
 )
+axes[0].set_title("Répartition des abonnés normaux et atypiques")
+axes[0].set_xlabel("Type de comportement")
+axes[0].set_ylabel("Nombre d'abonnés")
 
-plt.title("Répartition des abonnés normaux et atypiques")
-plt.xlabel("Type de comportement")
-plt.ylabel("Nombre d'abonnés")
-
-plt.tight_layout()
-plt.savefig(
-    "figures_joan/repartition_anomalies.png",
-    dpi=150
-)
-plt.show()
-
-# Prix et fréquentations
-
-if all(c in abonnes.columns for c in [
-    "prix_mensuel_eur", "visites_par_mois"
-]):
-
-    plt.figure(figsize=(9, 6))
-
+# GRAPHIQUE 2 - Prix et fréquentation
+if all(c in abonnes.columns for c in ["prix_mensuel_eur", "visites_par_mois"]):
     sns.scatterplot(
         data=abonnes,
         x="visites_par_mois",
         y="prix_mensuel_eur",
         hue="statut_anomalie",
         style="statut_anomalie",
-        s=90
+        s=90,
+        ax=axes[1]
     )
+    axes[1].set_title("Prix mensuel et fréquentation des abonnés")
+    axes[1].set_xlabel("Visites par mois")
+    axes[1].set_ylabel("Prix mensuel (€)")
 
-    plt.title("Prix mensuel et fréquentation des abonnés")
-    plt.xlabel("Visites par mois")
-    plt.ylabel("Prix mensuel (€)")
-
-    plt.tight_layout()
-    plt.savefig(
-        "figures_joan/prix_frequentation.png",
-        dpi=150
-    )
-    plt.show()
-
-#GRAPHIQUE 3 - DISTANCE ET FREQUENTATION
-
-
-if all(c in abonnes.columns for c in [
-    "distance_domicile_m", "visites_par_mois"
-]):
-
-    plt.figure(figsize=(9, 6))
-
+# GRAPHIQUE 3 - Distance et fréquentation
+if all(c in abonnes.columns for c in ["distance_domicile_m", "visites_par_mois"]):
     sns.scatterplot(
         data=abonnes,
         x="distance_domicile_m",
         y="visites_par_mois",
         hue="statut_anomalie",
-        s=90
+        s=90,
+        ax=axes[2]
     )
+    axes[2].set_title("Distance domicile-salle et fréquentation")
+    axes[2].set_xlabel("Distance (mètres)")
+    axes[2].set_ylabel("Visites par mois")
 
-    plt.title("Distance domicile-salle et fréquentation")
-    plt.xlabel("Distance (mètres)")
-    plt.ylabel("Visites par mois")
-
-    plt.tight_layout()
-    plt.savefig(
-        "figures_joan/distance_frequentation.png",
-        dpi=150
-    )
-    plt.show()
-
-#GRAPHIQUE 4 - COMPARAISON DES PROFILS
-
-
+# GRAPHIQUE 4 - Comparaison des profils
 comparaison.T.plot(
     kind="bar",
-    figsize=(11, 6)
+    ax=axes[3]
 )
+axes[3].set_title("Comparaison des caractéristiques des abonnés")
+axes[3].set_ylabel("Valeur moyenne")
+axes[3].set_xlabel("Variables")
+axes[3].tick_params(axis="x", rotation=35)
+axes[3].legend(title="Profil")
 
-plt.title("Comparaison des caractéristiques des abonnés")
-plt.ylabel("Valeur moyenne")
-plt.xlabel("Variables")
-plt.xticks(rotation=35)
-plt.legend(title="Profil")
-
-plt.tight_layout()
-plt.savefig(
-    "figures_joan/comparaison_profils.png",
-    dpi=150
-)
-plt.show()
-
-# Score d'anomalie
-
-plt.figure(figsize=(9, 5))
-
+# GRAPHIQUE 5 - Score d'anomalie
 sns.histplot(
     data=abonnes,
     x="score_anomalie",
     hue="statut_anomalie",
     bins=30,
     element="step",
-    stat="count"
+    stat="count",
+    ax=axes[4]
 )
+axes[4].set_title("Distribution des scores d'anomalie")
+axes[4].set_xlabel("Score Isolation Forest")
+axes[4].set_ylabel("Nombre d'abonnés")
 
-plt.title("Distribution des scores d'anomalie")
-plt.xlabel("Score Isolation Forest")
-plt.ylabel("Nombre d'abonnés")
+# 6ème case masqué
+axes[5].axis("off")
 
 plt.tight_layout()
-plt.savefig(
-    "figures_joan/scores_anomalies.png",
-    dpi=150
-)
+plt.savefig("figures_joan/tableau_de_bord_complet.png", dpi=150)
 plt.show()
 
-# EXPORTATION DES RESULTATS
-
-abonnes.to_csv(
-    "FitZone_resultats_anomalies.csv",
-    index=False
-)
-
-print("\n====================================")
-print("ANALYSE TERMINEE")
-print("====================================")
-
-print("Fichiers générés :")
-print("- abonnes_atypiques.csv")
-print("- comparaison_profils_anomalies.csv")
-print("- FitZone_resultats_anomalies.csv")
-print("- Dossier figures_joan/")
