@@ -1,225 +1,326 @@
+
 from pathlib import Path
 import pandas as pd
 import numpy as np
-import matplotlib.pyplot as pyplot
+import matplotlib.pyplot as plt
 
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LinearRegression
 from sklearn.ensemble import RandomForestRegressor
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.metrics import (
+    mean_absolute_error,
+    mean_squared_error,
+    r2_score
+)
 
-print("Bibliotheques importees avec succes !")
+from sklearn.preprocessing import StandardScaler
 
-# Définir le chemin racine du projet
-racine = Path(__file__).resolve().parents[1]
-
-# 1. Chargement des données
-
-abonnes = pd.read_csv("FitZone_abonnes_nettoyes.csv")
-
-salles = pd.read_csv("FitZone_salles_nettoyees.csv")
+print("Bibliothèques importées avec succès !")
 
 
-# Préparation des données pour la prédiction
+# 1. CHARGEMENT DES DONNÉES
+
+racine = Path(__file__).resolve().parent
+
+# Rechercher le fichier CSV dans le dossier du projet
+if not (racine / "FitZone_abonnes_nettoyes.csv").exists():
+    racine = racine.parent
+
+abonnes = pd.read_csv(
+    racine / "FitZone_abonnes_nettoyes.csv"
+)
+
+print("\nDimensions des abonnés :", abonnes.shape)
+
+
+# 2. PRÉPARATION DES DONNÉES
 
 # Variable à prédire
 y = abonnes["visites_par_mois"]
 
-# Variables utilisées pour effectuer la prédiction
-X = abonnes.drop(columns=["visites_par_mois", "abonne_id"])
+# Colonnes à exclure
+colonnes_exclues = [
+    "visites_par_mois",
+    "abonne_id",
+    "salle",
+    "distance_km",
+    "groupe_visites",
+    "groupe_distance",
+    "a_resilie",
+    "resiliation_num"
+]
 
-print("Dimensions de X :", X.shape)
-print("Dimensions de Y :", y.shape)
-
-
-# Identifier les variables catégorielles
-print("Variables catégorielles :")
-print(X.select_dtypes(include=["object", "string"]).columns)
-
-
-
-# Transformer les variables catégorielles en nombres
-X = pd.get_dummies(X, dtype=int)
-
-print("Dimensions de X après encodage :", X.shape)
-
-
-# Séparation des données : 80 % entraînement et 20 % test
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42
+# Sélectionner les variables explicatives
+X = abonnes.drop(
+    columns=colonnes_exclues,
+    errors="ignore"
 )
 
-print("Données d'entraînement :", X_train.shape)
+print("\nVariables explicatives :")
+print(X.columns.tolist())
+
+# Transformer les catégories en nombres
+X = pd.get_dummies(X, dtype=int)
+
+print("\nDimensions de X :", X.shape)
+print("Dimensions de y :", y.shape)
+
+
+# 3. SÉPARATION ENTRAÎNEMENT / TEST
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.20,
+    random_state=42
+)
+
+print("\nDonnées d'entraînement :", X_train.shape)
 print("Données de test :", X_test.shape)
 
 
-print("LinearRegression importé avec succès !")
+# 4. MODÈLE 1 : RÉGRESSION LINÉAIRE
 
+modele_lr = LinearRegression()
 
+modele_lr.fit(X_train, y_train)
 
-# Création du modèle de régression linéaire
-modele = LinearRegression()
+y_pred_lr = modele_lr.predict(X_test)
 
-print("Modèle de régression linéaire créé avec succès !")
+# Calcul des performances
+mae_lr = mean_absolute_error(y_test, y_pred_lr)
 
-
-# Entraînement du modèle
-modele.fit(X_train, y_train)
-
-print("Entraînement du modèle terminé !")
-
-
-# Effectuer les prédictions sur les données de test
-y_pred = modele.predict(X_test)
-
-print("Premières prédictions :")
-print(y_pred[:10])
-
-
-# Comparer les prédictions aux valeurs réelles
-comparaison = pd.DataFrame({
-    "Valeurs réelles": y_test.values,
-    "Valeurs prédites": y_pred
-})
-
-print("\nComparaison entre les valeurs réelles et prédites :")
-print(comparaison.head(10))
-
-
-
-# Importer la métrique MAE
-# Calculer l'erreur absolue moyenne
-mae = mean_absolute_error(y_test, y_pred)
-
-print("Erreur absolue moyenne (MAE) :", mae)
-
-
-# Calculer le RMSE
-rmse = np.sqrt(mean_squared_error(y_test, y_pred))
-
-print("Erreur quadratique moyenne (RMSE) :", rmse)
-
-# Calculer le coefficient de détermination
-r2 = r2_score(y_test, y_pred)
-
-print("Coefficient de détermination (R²) :", r2)
-
-
-# Comparaison des valeurs réelles et prédites
-pyplot.figure(figsize=(8, 5))
-
-pyplot.scatter(y_test, y_pred, label="Prédictions")
-
-# Ajouter la ligne de prédiction parfaite
-minimum = min(y_test.min(), y_pred.min())
-maximum = max(y_test.max(), y_pred.max())
-
-pyplot.plot(
-    [minimum, maximum],
-    [minimum, maximum],
-    linestyle="--",
-    label="Prédiction parfaite"
+rmse_lr = np.sqrt(
+    mean_squared_error(y_test, y_pred_lr)
 )
 
-pyplot.xlabel("Valeurs réelles")
-pyplot.ylabel("Valeurs prédites")
-pyplot.title("Comparaison des valeurs réelles et prédites")
-pyplot.legend()
-pyplot.tight_layout()
-pyplot.savefig("figures" / "comparaison_predictions.png", dpi=150)
-if pyplot.get_backend().lower() != "agg":
-    pyplot.show()
+r2_lr = r2_score(y_test, y_pred_lr)
+
+print("\n=== RÉGRESSION LINÉAIRE ===")
+print("MAE :", round(mae_lr, 2))
+print("RMSE :", round(rmse_lr, 2))
+print("R² :", round(r2_lr, 3))
 
 
-# Création du modèle Random Forest
+# 5. MODÈLE 2 : RANDOM FOREST
+
 modele_rf = RandomForestRegressor(
     n_estimators=100,
     random_state=42
 )
 
-print("Modèle Random Forest créé avec succès !")
-
-# Entraînement du modèle Random Forest
 modele_rf.fit(X_train, y_train)
 
-print("Entraînement du modèle Random Forest terminé !")
-
-
-# Effectuer les prédictions avec Random Forest
 y_pred_rf = modele_rf.predict(X_test)
 
-print("Premières prédictions Random Forest :")
-print(y_pred_rf[:10])
-
-
-# Évaluation du modèle Random Forest
-
-# Calcul du MAE
+# Calcul des performances
 mae_rf = mean_absolute_error(y_test, y_pred_rf)
 
-# Calcul du RMSE
-rmse_rf = np.sqrt(mean_squared_error(y_test, y_pred_rf))
+rmse_rf = np.sqrt(
+    mean_squared_error(y_test, y_pred_rf)
+)
 
-# Calcul du R²
 r2_rf = r2_score(y_test, y_pred_rf)
 
-# Affichage des résultats
-print("\nRésultats Random Forest :")
-print("MAE :", mae_rf)
-print("RMSE :", rmse_rf)
-print("R² :", r2_rf)
+print("\n=== RANDOM FOREST ===")
+print("MAE :", round(mae_rf, 2))
+print("RMSE :", round(rmse_rf, 2))
+print("R² :", round(r2_rf, 3))
 
-# Comparaison des deux modèles
+
+# 6. COMPARAISON DES MODÈLES
 
 comparaison_modeles = pd.DataFrame({
     "Modèle": ["Régression linéaire", "Random Forest"],
-    "MAE": [mae, mae_rf],
-    "RMSE": [rmse, rmse_rf],
-    "R²": [r2, r2_rf]
+    "MAE": [mae_lr, mae_rf],
+    "RMSE": [rmse_lr, rmse_rf],
+    "R²": [r2_lr, r2_rf]
 })
 
-print("\nComparaison des modèles :")
-print(comparaison_modeles)
+print("\n=== COMPARAISON DES MODÈLES ===")
+print(comparaison_modeles.round(3).to_string(index=False))
+
+# Identifier le meilleur modèle selon la MAE
+meilleur_modele = comparaison_modeles.loc[
+    comparaison_modeles["MAE"].idxmin(),
+    "Modèle"
+]
+
+print("\nMeilleur modèle selon la MAE :", meilleur_modele)
 
 
-# Identifier l'importance des variables avec la régression linéaire
+# Dossier pour enregistrer les graphiques
+figures = racine / "figures"
+figures.mkdir(parents=True, exist_ok=True)
 
-coefficients = pd.DataFrame({
-    "Variable": X_train.columns,
-    "Coefficient": modele.coef_
+
+# GRAPHIQUE 1 : COMPARAISON DES MODÈLES
+
+modeles = comparaison_modeles["Modèle"]
+positions = np.arange(len(modeles))
+
+largeur = 0.35
+
+plt.figure(figsize=(9, 5))
+
+barres_mae = plt.bar(
+    positions - largeur / 2,
+    comparaison_modeles["MAE"],
+    largeur,
+    label="MAE",
+    color="#3B82F6"
+)
+
+barres_rmse = plt.bar(
+    positions + largeur / 2,
+    comparaison_modeles["RMSE"],
+    largeur,
+    label="RMSE",
+    color="#F59E0B"
+)
+
+# Afficher les valeurs sur les barres
+plt.bar_label(barres_mae, fmt="%.2f", padding=3)
+plt.bar_label(barres_rmse, fmt="%.2f", padding=3)
+
+plt.xticks(positions, modeles)
+plt.ylabel("Erreur en nombre de visites")
+plt.title("Comparaison : Régression linéaire et Random Forest")
+
+plt.ylim(
+    0,
+    comparaison_modeles[["MAE", "RMSE"]].to_numpy().max() * 1.25
+)
+
+plt.legend()
+plt.tight_layout()
+
+plt.savefig(
+    figures / "comparaison_modeles.png",
+    dpi=150
+)
+
+plt.show()
+
+
+# 7. IMPORTANCE DES VARIABLES
+
+# Standardiser les variables explicatives
+standardisation = StandardScaler()
+
+X_train_standardise = standardisation.fit_transform(X_train)
+
+# Entraîner une régression linéaire standardisée
+modele_lr_standardise = LinearRegression()
+
+modele_lr_standardise.fit(
+    X_train_standardise,
+    y_train
+)
+
+# Récupérer les coefficients
+importance_variables = pd.DataFrame({
+    "Variable": X.columns,
+    "Coefficient": modele_lr_standardise.coef_
 })
 
-# Trier les variables selon la valeur absolue de leurs coefficients
-coefficients["Importance"] = coefficients["Coefficient"].abs()
+# Calculer l'importance des variables
+importance_variables["Importance"] = (
+    importance_variables["Coefficient"].abs()
+)
 
-coefficients = coefficients.sort_values(
+# Identifier le sens de l'association
+importance_variables["Sens"] = np.where(
+    importance_variables["Coefficient"] > 0,
+    "Positif",
+    np.where(
+        importance_variables["Coefficient"] < 0,
+        "Négatif",
+        "Nul"
+    )
+)
+
+# Trier les variables par importance
+importance_variables = importance_variables.sort_values(
     by="Importance",
     ascending=False
 )
 
-print("\nImportance des 10 variables les plus influentes :")
-print(coefficients.head(10))
-
-
-# Graphique des 10 variables les plus importantes
-
-top_10 = coefficients.head(10)
-
-pyplot.figure(figsize=(10, 6))
-
-pyplot.barh(
-    top_10["Variable"],
-    top_10["Coefficient"]
+print("\n=== IMPORTANCE DES VARIABLES : RÉGRESSION LINÉAIRE ===")
+print(
+    importance_variables[
+        ["Variable", "Coefficient", "Importance", "Sens"]
+    ].round(3).to_string(index=False)
 )
 
-pyplot.xlabel("Valeur du coefficient")
-pyplot.ylabel("Variables")
-pyplot.title("Importance des variables dans la régression linéaire")
 
-pyplot.axvline(x=0, linestyle="--")
+# GRAPHIQUE 2 : IMPORTANCE DES VARIABLES
 
-pyplot.gca().invert_yaxis()
-pyplot.tight_layout()
-pyplot.savefig(figures / "importance_variables_regression.png", dpi=150)
-if pyplot.get_backend().lower() != "agg":
-    pyplot.show()
+# Sélectionner les 10 variables les plus importantes
+top_variables = importance_variables.head(10)
+
+plt.figure(figsize=(10, 6))
+
+barres = plt.barh(
+    top_variables["Variable"],
+    top_variables["Importance"],
+    color="#3B82F6"
+)
+
+# Afficher les valeurs sur les barres
+plt.bar_label(barres, fmt="%.3f", padding=3)
+
+plt.xlabel("Importance (valeur absolue du coefficient)")
+plt.ylabel("Variables explicatives")
+plt.title("Importance des variables dans la prédiction de la fréquentation")
+
+plt.gca().invert_yaxis()
+
+plt.tight_layout()
+
+plt.savefig(
+    figures / "importance_variables_regression.png",
+    dpi=150
+)
+
+plt.show()
+
+
+# 8. IDENTIFIER LA VARIABLE LA PLUS IMPORTANTE
+
+variable_importante = importance_variables.iloc[0]
+
+print("\n=== VARIABLE LA PLUS IMPORTANTE ===")
+
+print("Variable :", variable_importante["Variable"])
+
+print(
+    "Coefficient :",
+    round(variable_importante["Coefficient"], 3)
+)
+
+print(
+    "Importance :",
+    round(variable_importante["Importance"], 3)
+)
+
+print("Sens :", variable_importante["Sens"])
+
+
+# 9. ENREGISTREMENT DES RÉSULTATS
+
+comparaison_modeles.to_csv(
+    figures / "comparaison_modeles.csv",
+    index=False
+)
+
+importance_variables.to_csv(
+    figures / "importance_variables.csv",
+    index=False
+)
+
+print("ANALYSE TERMINÉE AVEC SUCCÈS !")
+
+print("\nGraphiques enregistrés dans :", figures)
+
+
